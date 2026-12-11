@@ -1,0 +1,304 @@
+{
+  "base": {
+    "task_type": "CPU",
+    "thread_count": 6,
+    "random_seed": 42,
+    "eval_metric": "MAE",
+    "bootstrap_type": "Bernoulli",
+    "allow_writing_files": false
+  },
+  "max_trees": 6000,
+  "patience": 250,
+  "folds": 3,
+  "finalists": 3,
+  "trials": [
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 30,
+      "depth": 9
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 0.8,
+      "random_strength": 0.2,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 15,
+      "depth": 6
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 0.2,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 30,
+      "depth": 9
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 15,
+      "depth": 7
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 0.8,
+      "random_strength": 2.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 30,
+      "depth": 6
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 3,
+      "depth": 9
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 30,
+      "depth": 8
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 0.8,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 30,
+      "depth": 8
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 0.8,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 3,
+      "depth": 7
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 30,
+      "depth": 9
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 0.8,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 15,
+      "depth": 6
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 0.8,
+      "random_strength": 2.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 15,
+      "depth": 9
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 0.8,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 3,
+      "depth": 5
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 0.8,
+      "random_strength": 2.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 15,
+      "depth": 7
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 7,
+      "depth": 6
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 7,
+      "depth": 5
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 3,
+      "depth": 5
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 0.2,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 30,
+      "depth": 8
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 7,
+      "depth": 9
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 0.8,
+      "random_strength": 2.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 7,
+      "depth": 9
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 7,
+      "depth": 6
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 30,
+      "depth": 7
+    },
+    {
+      "subsample": 0.75,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 7,
+      "depth": 8
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 0.8,
+      "random_strength": 2.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 7,
+      "depth": 7
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 0.8,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 30,
+      "depth": 5
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 0.8,
+      "random_strength": 0.2,
+      "loss_function": "RMSE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 15,
+      "depth": 8
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 7,
+      "depth": 7
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 15,
+      "depth": 5
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 1.0,
+      "random_strength": 2.0,
+      "loss_function": "RMSE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 7,
+      "depth": 8
+    },
+    {
+      "subsample": 1.0,
+      "rsm": 1.0,
+      "random_strength": 1.0,
+      "loss_function": "MAE",
+      "learning_rate": 0.08,
+      "l2_leaf_reg": 3,
+      "depth": 7
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 0.8,
+      "random_strength": 0.2,
+      "loss_function": "RMSE",
+      "learning_rate": 0.025,
+      "l2_leaf_reg": 30,
+      "depth": 7
+    },
+    {
+      "subsample": 0.9,
+      "rsm": 1.0,
+      "random_strength": 0.2,
+      "loss_function": "MAE",
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 15,
+      "depth": 9
+    }
+  ]
+}

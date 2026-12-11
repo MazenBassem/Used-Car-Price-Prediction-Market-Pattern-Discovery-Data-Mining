@@ -1,0 +1,4 @@
+brand,model,year,mileage,engine_size,fuel_type,transmission,tax,mpg,variant,website_price,predicted_price,absolute_error,percentage,cohort_rows,exact_core_matches,source,price_status
+BMW,3 Series,2016,39528,2.0,Diesel,Manual,30.0,64.95,320d xDrive M Sport,13980,13758.329392973057,221.6706070269429,1.5856266597063153,76,0,https://www.carandclassic.com/car/C2197190,Asking price captured in browser on 10 December 2026
+BMW,3 Series,2017,62000,2.0,Diesel,Automatic,145.0,64.2,320d M Sport Shadow Edition,14950,14594.497476043172,355.50252395682764,2.377943304059048,50,0,https://www.carandclassic.com/list/10/320d%2Bm%2Bsport/,Archived asking price in indexed category page; individual advert removed
+BMW,3 Series,2014,90666,2.0,Diesel,Manual,30.0,61.4,320d M Sport Touring,8995,9456.916988626024,461.91698862602425,5.135263909127563,44,0,https://www.carandclassic.com/list/10/320d%2Bm%2Bsport/,Archived asking price in indexed category page; individual advert removed

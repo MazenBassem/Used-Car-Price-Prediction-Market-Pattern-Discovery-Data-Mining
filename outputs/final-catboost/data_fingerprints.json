@@ -1,0 +1,6 @@
+{
+  "data/data1_cleaned.csv": "0264a439cf5885ffe41a8b40d99fe019e2fc5abc82572897fda5c037296325b7",
+  "data/splits/testing.csv": "92198470de93fdaa1892eb1d15c57f1869245c3713d1e9b6fc77a92ba0d35809",
+  "data/splits/training.csv": "253329876065c7c22f7c1a82cdcade41c56f1738e6d87a7f6978030fbf276188",
+  "data/splits/validation.csv": "892788ea3144498d53bf7b5ee9fc2aa8d8a43603968f89884f3ca635275c5223"
+}
