@@ -48,7 +48,20 @@ python -m pip install -r requirements-notebooks.txt
 
 Activate the environment again whenever you open a new terminal. `requirements-notebooks.txt` includes the libraries for all model notebooks, including PyTorch. `requirements.txt` contains the smaller Streamlit deployment dependencies.
 
-## 3. Open the local prediction app
+## 3. Run the prediction app
+
+The redesigned Streamlit app is the primary interface used by Docker and Streamlit Community Cloud. To run it directly, install the deployment dependencies from `requirements.txt` in a compatible Python environment, then start Streamlit:
+
+~~~sh
+python -m pip install -r requirements.txt
+streamlit run streamlit_app.py
+~~~
+
+Open [http://localhost:8501](http://localhost:8501). The interface groups inputs into car, mileage/fuel, and engine/running-cost panels. It updates the estimated GBP listing price as inputs change, shows the estimate against the selected brand's historical price distribution, and can download the estimate and vehicle inputs as JSON. The brand range and median are descriptive dataset context, not a confidence interval.
+
+The deployment and notebook requirement files have different pandas constraints; use the matching dependency set for the app or notebooks rather than combining both files in one environment. Docker is the self-contained option for running the redesigned app.
+
+The lightweight local-only interface is also available:
 
 ~~~sh
 python local_app/app.py
@@ -88,7 +101,7 @@ Use these deployment settings:
 
 The repository includes the cleaned UK dataset and final CatBoost model, so no additional secrets or database configuration are required.
 
-## Run with Docker
+## Run the Streamlit app with Docker
 
 Install Docker Desktop (or Docker Engine), then run these commands from the repository root:
 
@@ -97,7 +110,7 @@ docker build -t used-car-price-app .
 docker run --rm -p 8501:8501 used-car-price-app
 ~~~
 
-Open [http://localhost:8501](http://localhost:8501). Press Ctrl+C in the terminal to stop the container. The image includes only the Streamlit app, its deployment dependencies, the model and the cleaned dataset; notebooks and training files are excluded.
+Open [http://localhost:8501](http://localhost:8501). Press Ctrl+C in the terminal to stop the container. The image includes the redesigned Streamlit app, its deployment dependencies, the `.streamlit/config.toml` theme, the final model and the cleaned dataset; notebooks and training files are excluded.
 
 ## 4. Open and run the notebooks in VS Code
 
@@ -194,6 +207,7 @@ The evaluated CatBoost model used 5,976 trees. Its evaluation set contained 19,5
 The test set was reused in earlier project experiments. These scores describe historical comparisons. The deployment model was subsequently fitted on all 97,711 rows, including those test listings, and has no independent test score.
 
 - [Saved final experiment outputs](outputs/final-catboost/)
+- [Final project and deployment report](reports/Final%20Project%20Report.pdf) ([editable Markdown source](reports/Final%20Project%20Report.md))
 - [Expanded report with training and error diagnostics](reports/Final%20CatBoost%20Model%20Report%20Expanded.pdf)
 - [Report with online comparisons and website screenshot](reports/Final%20CatBoost%20Report%20with%20Online%20Comparisons.pdf)
 - [Preprocessing report](reports/step-01-preprocessing.md)
