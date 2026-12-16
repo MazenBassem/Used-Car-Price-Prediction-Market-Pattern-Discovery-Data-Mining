@@ -88,6 +88,17 @@ Use these deployment settings:
 
 The repository includes the cleaned UK dataset and final CatBoost model, so no additional secrets or database configuration are required.
 
+## Run with Docker
+
+Install Docker Desktop (or Docker Engine), then run these commands from the repository root:
+
+~~~sh
+docker build -t used-car-price-app .
+docker run --rm -p 8501:8501 used-car-price-app
+~~~
+
+Open [http://localhost:8501](http://localhost:8501). Press Ctrl+C in the terminal to stop the container. The image includes only the Streamlit app, its deployment dependencies, the model and the cleaned dataset; notebooks and training files are excluded.
+
 ## 4. Open and run the notebooks in VS Code
 
 Install the **Python** and **Jupyter** extensions in VS Code. Open the repository folder, then open the desired notebook.
