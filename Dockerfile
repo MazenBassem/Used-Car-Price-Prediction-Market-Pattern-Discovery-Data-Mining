@@ -17,6 +17,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY streamlit_app.py .
+COPY .streamlit .streamlit
 COPY data/processed/data1_cleaned.csv data/processed/data1_cleaned.csv
 COPY models/final_catboost.cbm models/final_catboost.cbm
 
