@@ -35,7 +35,7 @@ Run commands from the repository root, the folder containing this README.
 ~~~sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-notebooks.txt
 ~~~
 
 ### Windows PowerShell
@@ -43,10 +43,10 @@ python -m pip install -r requirements.txt
 ~~~powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-notebooks.txt
 ~~~
 
-Activate the environment again whenever you open a new terminal. The dependency file includes the libraries for all model notebooks, including PyTorch.
+Activate the environment again whenever you open a new terminal. `requirements-notebooks.txt` includes the libraries for all model notebooks, including PyTorch. `requirements.txt` contains the smaller Streamlit deployment dependencies.
 
 ## 3. Open the local prediction app
 
@@ -72,6 +72,21 @@ On macOS, you can also double-click **Open Car Price App.command** after setup. 
 | Output | GBP listing-price estimate |
 
 The included deployment model is models/final_catboost.cbm. The sample covers nine brands and model years through 2020. Current market dates and detailed vehicle condition are absent from its inputs.
+
+## Deploy on Streamlit Community Cloud
+
+Push this repository to GitHub, open [Streamlit Community Cloud](https://share.streamlit.io/), and create a new app from the repository.
+
+Use these deployment settings:
+
+| Setting | Value |
+| --- | --- |
+| Repository | `MazenBassem/Used-Car-Price-Prediction-Market-Pattern-Discovery-Data-Mining` |
+| Branch | `main` |
+| Main file path | `streamlit_app.py` |
+| Python dependencies | `requirements.txt` |
+
+The repository includes the cleaned UK dataset and final CatBoost model, so no additional secrets or database configuration are required.
 
 ## 4. Open and run the notebooks in VS Code
 
