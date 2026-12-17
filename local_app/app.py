@@ -3,9 +3,17 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import json
 import math
+import os
+import sys
 
 import pandas as pd
 from catboost import CatBoostRegressor
+
+if "streamlit" in sys.modules:
+    raise RuntimeError(
+        "local_app/app.py is a standalone HTTP server. Run `python local_app/app.py`, "
+        "or run the Streamlit app with `streamlit run streamlit_app.py`."
+    )
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "models/final_catboost.cbm"
@@ -142,8 +150,9 @@ class Handler(BaseHTTPRequestHandler):
             raise
 
 if __name__ == "__main__":
-    server = HTTPServer(("127.0.0.1", 8501), Handler)
-    print("Car Price App — http://127.0.0.1:8501 — press Ctrl+C to stop.", flush=True)
+    port = int(os.environ.get("PORT", "8501"))
+    server = HTTPServer(("127.0.0.1", port), Handler)
+    print(f"Car Price App — http://127.0.0.1:{port} — press Ctrl+C to stop.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

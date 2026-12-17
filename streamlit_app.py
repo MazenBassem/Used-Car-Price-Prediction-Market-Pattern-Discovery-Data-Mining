@@ -19,7 +19,7 @@ NUM_COLUMNS = ["year", "mileage", "engine_size", "tax", "mpg"]
 EVAL = {"mae": 1060, "holdout": 19527}
 
 # Palette: British racing green, chrome, and UK number-plate yellow.
-HERO_BG = "#102A22"
+HERO_BG = "#171717"
 
 
 # ---------------------------------------------------------------- data + model
@@ -71,6 +71,11 @@ def html(markup):
 
 def data_uri(svg):
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+def car_image_uri():
+    image_path = ROOT / "assets" / "car_hero.png"
+    return "data:image/png;base64," + base64.b64encode(image_path.read_bytes()).decode()
 
 
 def car_svg():
@@ -135,144 +140,127 @@ def range_block(estimate, stats, brand):
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap');
-:root{
---bg:#0A1A15; --panel:#102A22; --field:#0C211B; --line:#24483B;
---text:#EAF1EC; --muted:#93AEA2; --chrome:#C9D3CE;
---plate:#F5C518; --plate-ink:#14130A;
-}
-.stApp{font-family:'Barlow',system-ui,sans-serif;}
-.stApp button, .stApp input, .stApp textarea{font-family:'Barlow',system-ui,sans-serif;}
-#MainMenu, footer{visibility:hidden;}
-[data-testid="stHeader"]{background:transparent;}
-.block-container{max-width:1160px;padding-top:2.2rem;padding-bottom:3rem;}
-
-.hero{position:relative;overflow:hidden;background:#102A22;border:1px solid var(--line);border-radius:6px;margin-bottom:1.4rem;}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:end;gap:1rem;padding:2.4rem 2.4rem 0;}
-.hero-copy{padding-bottom:2.2rem;}
-.hero-title{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:clamp(2.5rem,5.2vw,4.2rem);line-height:.95;color:var(--text);margin:0 0 .9rem;}
-.hero-copy p{color:var(--muted);font-size:1.05rem;line-height:1.5;max-width:27rem;margin:0;}
-.hero-car img{display:block;width:100%;animation:drive-in 1.1s cubic-bezier(.16,.8,.24,1) both;}
-.road{position:relative;height:18px;background:var(--bg);border-top:1px solid var(--line);}
-.road:after{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:repeating-linear-gradient(90deg,var(--chrome) 0 28px,transparent 28px 64px);opacity:.45;}
-@keyframes drive-in{from{transform:translateX(-45%);opacity:0;}to{transform:none;opacity:1;}}
-@media (prefers-reduced-motion:reduce){.hero-car img{animation:none;}}
-@media (max-width:820px){.hero-grid{grid-template-columns:1fr;padding:1.6rem 1.4rem 0;}.hero-copy{padding-bottom:0;}}
-
-[class*="st-key-panel_"]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1.1rem 1.3rem .6rem;}
-.panel-title{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:1.45rem;color:var(--chrome);margin:0 0 .5rem;}
-[data-testid="stWidgetLabel"] p{color:var(--muted)!important;font-size:.88rem!important;font-weight:500!important;}
-div[data-baseweb="select"]>div, div[data-baseweb="base-input"], div[data-baseweb="input"]{background:var(--field)!important;border-color:var(--line)!important;border-radius:4px!important;}
-
-.result{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1.4rem 1.5rem 1.2rem;margin-bottom:.8rem;}
-.result-label{color:var(--muted);font-size:.9rem;font-weight:500;margin-bottom:.6rem;}
-.plate{display:flex;align-items:stretch;background:var(--plate);color:var(--plate-ink);border:3px solid #0B0B07;border-radius:8px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.4);}
-.plate-band{display:flex;align-items:center;justify-content:center;background:#0B3A8F;color:#fff;font-weight:600;font-size:.95rem;padding:0 .8rem;}
-.plate-price{flex:1;text-align:center;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:clamp(2.8rem,5vw,4.4rem);line-height:1;padding:.55rem .8rem .5rem;font-variant-numeric:tabular-nums;letter-spacing:.01em;}
-.result-car{color:var(--text);font-size:1.05rem;font-weight:500;margin:.9rem 0 1rem;}
-.range-title{color:var(--muted);font-size:.88rem;font-weight:500;margin-bottom:.55rem;}
-.track{position:relative;height:10px;background:var(--field);border:1px solid var(--line);border-radius:2px;background-image:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 10%);}
-.marker{position:absolute;top:-7px;width:5px;height:22px;margin-left:-2px;background:var(--plate);border-radius:1px;box-shadow:0 0 0 2px var(--panel);}
-.range-ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:.45rem;font-variant-numeric:tabular-nums;}
-.range-note{color:var(--text);font-size:.95rem;margin-top:.7rem;}
-.result-note{color:var(--muted);font-size:.9rem;margin:1rem 0 0;padding-top:.9rem;border-top:1px solid var(--line);}
-.stDownloadButton button{background:transparent;border:1px solid var(--chrome);color:var(--text);border-radius:4px;}
-.stDownloadButton button:hover{border-color:var(--plate);color:var(--plate);}
-.footer{margin-top:2.2rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--bg:#101010;--panel:#191919;--panel2:#202020;--line:#2b2b2b;--text:#f4f4f6;--muted:#929298;--purple:#9565f5;--purple2:#7142d9;--mint:#38d6b0;--gold:#e8cb64;}
+html,body,[class*="css"]{font-family:Inter,system-ui,sans-serif!important;}
+.stApp{background:radial-gradient(ellipse at 50% -20%,#252020 0%,#111 52%,#0d0d0d 100%);color:var(--text);}
+#MainMenu,footer{visibility:hidden;}[data-testid="stHeader"]{background:transparent;height:0;}
+.block-container{max-width:1500px;padding:1.25rem 1.5rem 2rem;}
+section[data-testid="stSidebar"]{background:#151515;border-right:1px solid #292929;min-width:220px!important;}
+section[data-testid="stSidebar"]>div{padding:1.5rem 1rem;}
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p{color:#aaa;font-size:.9rem;}
+.brandmark{display:flex;align-items:center;gap:10px;font-size:1.35rem;font-weight:800;color:#fff;margin:.25rem 0 2rem;}
+.brandmark span{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:9px;background:linear-gradient(135deg,#a981ff,#7043d7);font-size:1.1rem;}
+.navitem{padding:11px 13px;margin:5px 0;border-radius:9px;color:#a5a5aa;font-size:.88rem;}
+.navitem.active{background:linear-gradient(100deg,#8c5be9,#7650cf);color:white;box-shadow:0 5px 18px #7747ce44;}
+.profilebox{margin-top:2rem;padding:12px;background:#222;border:1px solid #303030;border-radius:10px;color:#eee;font-size:.82rem;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 1.1rem;padding:.2rem 0 .7rem;border-bottom:1px solid #262626;}
+.topbar-title{font-size:1.1rem;font-weight:700;color:#f5f5f7;}
+.searchpill{background:#242424;border:1px solid #303030;border-radius:24px;padding:9px 16px;color:#929298;width:245px;font-size:.75rem;}
+.section-card{background:linear-gradient(145deg,#1c1c1c,#171717);border:1px solid #2c2c2c;border-radius:14px;padding:16px 18px;box-shadow:0 8px 22px #0003;height:100%;}
+.metric-label{color:#aaa;font-size:.78rem;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+.metric-value{font-size:1.8rem;letter-spacing:-.04em;font-weight:700;color:#f7f7f8;margin-bottom:4px;}
+.metric-note{font-size:.69rem;color:#8f8f96;}
+.badge{border-radius:20px;padding:3px 7px;font-size:.65rem;font-weight:700;background:#174b3e;color:#50dfb7;}
+.spark{height:42px;margin-top:12px;opacity:.9;}
+.car-card{height:100%;min-height:345px;position:relative;overflow:hidden;background:linear-gradient(160deg,#1d1d1d,#141414);border:1px solid #383838;border-radius:15px;padding:17px 16px;}
+.car-card-title{font-size:.92rem;font-weight:600;color:#f3f3f5;}
+.car-stage{height:175px;display:flex;align-items:center;justify-content:center;position:relative;margin-top:3px;}
+.car-stage img{width:100%;max-width:380px;object-fit:contain;filter:drop-shadow(0 14px 14px #000b);}
+.car-watermark{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:3rem;font-weight:800;letter-spacing:.07em;color:#ffffff0b;pointer-events:none;}
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px;}
+.feature{background:#252525;border:1px solid #303030;border-radius:9px;text-align:center;padding:11px 4px;color:#b8b8bd;font-size:.67rem;}
+.feature b{display:block;color:#f1f1f2;font-size:.88rem;margin-bottom:5px;}
+.map-card{background:linear-gradient(145deg,#1c1c1c,#171717);border:1px solid #2c2c2c;border-radius:14px;padding:16px 18px;min-height:205px;}
+.map-title{font-weight:600;font-size:.92rem;margin-bottom:8px;}
+.regionline{display:flex;gap:13px;flex-wrap:wrap;color:#b7b7bc;font-size:.65rem;margin-bottom:8px;}
+.regionline span{white-space:nowrap;}
+.map-art{height:115px;position:relative;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 50% 55%,#33352b 0%,#22231e 38%,#171717 72%);}
+.map-art:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#9c9a6b 1px,transparent 1.4px);background-size:7px 7px;opacity:.27;clip-path:polygon(4% 35%,20% 18%,34% 25%,42% 5%,57% 19%,73% 9%,96% 30%,88% 70%,70% 84%,52% 72%,39% 94%,20% 77%,8% 62%);}
+.pin{position:absolute;color:#ff766d;font-size:1rem;text-shadow:0 2px 5px #000;}
+[data-testid="stVerticalBlockBorderWrapper"]{background:#191919!important;border:1px solid #303030!important;border-radius:13px!important;}
+.panel-title{font-size:1rem;font-weight:650;color:#f1f1f3;margin:0 0 .8rem;}
+[data-testid="stWidgetLabel"] p{color:#aaa!important;font-size:.8rem!important;font-weight:500!important;}
+div[data-baseweb="select"]>div,div[data-baseweb="base-input"],div[data-baseweb="input"]{background:#242424!important;border-color:#363636!important;border-radius:8px!important;}
+.stNumberInput input,.stSelectbox input{color:#f5f5f5!important;}
+.result{background:linear-gradient(145deg,#211c2b,#19171e);border:1px solid #44365d;border-radius:14px;padding:1.25rem;margin-bottom:.8rem;}
+.result-label{color:#b5a8d2;font-size:.8rem;margin-bottom:.6rem;}
+.plate{display:flex;align-items:stretch;background:#24212b;color:#fff;border:1px solid #51416e;border-radius:9px;overflow:hidden;box-shadow:0 8px 25px #0004;}
+.plate-band{display:flex;align-items:center;justify-content:center;background:#7951c9;color:#fff;font-weight:700;font-size:.85rem;padding:0 .8rem;}
+.plate-price{flex:1;text-align:center;font-size:2.4rem;font-weight:800;line-height:1;padding:.6rem;font-variant-numeric:tabular-nums;}
+.result-car{color:#eee;font-size:.9rem;font-weight:500;margin:.8rem 0;}
+.range-title{color:#aaa;font-size:.78rem;margin-bottom:.55rem;}.track{position:relative;height:8px;background:#332b40;border-radius:8px;}.marker{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;background:#ad8aff;border-radius:3px;}.range-ends{display:flex;justify-content:space-between;color:#aaa;font-size:.75rem;margin-top:.45rem;}.range-note{color:#ddd;font-size:.8rem;margin-top:.6rem;}.result-note{color:#aaa;font-size:.78rem;margin:1rem 0 0;padding-top:.8rem;border-top:1px solid #40364d;}
+.stDownloadButton button{background:linear-gradient(100deg,#8b5ce6,#7048c8)!important;border:0!important;color:#fff!important;border-radius:8px!important;font-weight:600!important;}
+.stDownloadButton button:hover{filter:brightness(1.12);}
+.footer{margin-top:1.8rem;padding-top:1rem;border-top:1px solid #2b2b2b;color:#777;font-size:.75rem;}
+@media(max-width:900px){.block-container{padding:.8rem;}.car-card{margin-top:1rem;}.searchpill{display:none;}}
 </style>
 """
 
 
 # ------------------------------------------------------------------------- page
-st.set_page_config(
-    page_title="Used car price estimator",
-    page_icon="🚗",
-    layout="wide",
-)
-
+st.set_page_config(page_title="FoCar | Used Car Price Intelligence", page_icon="🚘", layout="wide")
 html(CSS)
-html(
-    f"""
-    <div class="hero">
-    <div class="hero-grid">
-    <div class="hero-copy">
-    <div class="hero-title">What could your car be worth?</div>
-    <p>Choose your car, add its details, and get a price based on nearly 100,000 UK listings.</p>
-    </div>
-    <div class="hero-car"><img alt="" src="{data_uri(car_svg())}"/></div>
-    </div>
-    <div class="road"></div>
-    </div>
-    """
-)
+
+with st.sidebar:
+    html('<div class="brandmark"><span>✦</span> FoCar</div>')
+    html('<div class="navitem active">▦ &nbsp; Dashboard</div><div class="navitem">▥ &nbsp; Statistics</div><div class="navitem">🚘 &nbsp; Car Listing</div><div class="navitem">♧ &nbsp; Customers</div><div class="navitem">▤ &nbsp; Transactions</div><div class="navitem">▧ &nbsp; Messages</div><br><hr style="border-color:#303030"><div class="navitem">ⓘ &nbsp; Help Request</div><div class="navitem">⚙ &nbsp; Settings</div><div class="profilebox">◉ &nbsp; Mazen Bassem<br><small style="color:#999;margin-left:23px">Administrator</small></div>')
+
+html('<div class="topbar"><div class="topbar-title">Dashboard Overview</div><div class="searchpill">⌕ &nbsp; Search your car details...　　　　　　　　　⌘ K</div><div style="color:#aaa;font-size:1.1rem">▣　♧</div></div>')
 
 try:
     model = load_model()
     brands, info = load_catalog()
-except Exception as exc:  # missing file, bad path, version mismatch
-    st.error(
-        f"Could not load the model or data. Check that "
-        f"`{MODEL_PATH.relative_to(ROOT)}` and `{DATA_PATH.relative_to(ROOT)}` "
-        f"are committed to the repository. Details: {exc}"
-    )
+except Exception as exc:
+    st.error(f"Could not load the model or data. Check that `{MODEL_PATH.relative_to(ROOT)}` and `{DATA_PATH.relative_to(ROOT)}` are available. Details: {exc}")
     st.stop()
 
 brand_names = sorted(brands)
 transmissions = info["transmissions"]
 fuel_types = info["fuel_types"]
 
-left, right = st.columns([1.4, 1], gap="large")
+# Dashboard overview cards
+m1, m2, m3 = st.columns([1, 1, 1.35], gap="medium")
+with m1:
+    html(f'''<div class="section-card"><div class="metric-label">Model accuracy <span class="badge">● Evaluated</span></div><div class="metric-value">£{EVAL["mae"]:,}</div><div class="metric-note">Mean absolute error on unseen cars</div><svg class="spark" viewBox="0 0 300 45" preserveAspectRatio="none"><path d="M0 29 C25 34 35 8 60 18 S95 39 120 22 S155 8 180 23 S220 35 245 17 S280 20 300 5" fill="none" stroke="#35d5ad" stroke-width="2.5"/></svg></div>''')
+with m2:
+    html(f'''<div class="section-card"><div class="metric-label">Test listings <span class="badge" style="background:#3b3420;color:#f0d36b">● Holdout</span></div><div class="metric-value">{EVAL["holdout"]:,}</div><div class="metric-note">Listings used for model evaluation</div><svg class="spark" viewBox="0 0 300 45" preserveAspectRatio="none"><path d="M0 12 C25 24 42 38 65 25 S100 4 130 22 S165 38 190 20 S230 7 252 24 S280 28 300 12" fill="none" stroke="#d4bd59" stroke-width="2.5"/></svg></div>''')
+with m3:
+    html(f'''<div class="car-card"><div class="car-card-title">Featured Car Preview <span style="float:right;color:#a78af1">● Live preview</span></div><div class="car-stage"><img src="{car_image_uri()}" alt="Blue luxury SUV"/><div class="car-watermark">FOCAR</div></div><div class="feature-grid"><div class="feature"><b>✧</b>Price AI</div><div class="feature"><b>⌁</b>Market Data</div><div class="feature"><b>◉</b>Smart Estimate</div></div></div>''')
 
+# Visual market panel, paired with actual project coverage information.
+left_map, right_info = st.columns([1.8, 1], gap="medium")
+with left_map:
+    html(f'''<div class="map-card"><div class="map-title">Market Insights <span style="float:right;color:#a78af1;font-size:.72rem">UK LISTINGS</span></div><div class="regionline"><span>🇬🇧 United Kingdom</span><span>● {len(brand_names)} brands</span><span>● {info["year_min"]}–{info["year_max"]} model years</span></div><div class="map-art"><span class="pin" style="left:20%;top:30%">📍</span><span class="pin" style="left:43%;top:18%">📍</span><span class="pin" style="left:62%;top:48%">📍</span><span class="pin" style="left:78%;top:25%">📍</span><span class="pin" style="left:53%;top:72%">📍</span></div></div>''')
+with right_info:
+    html(f'''<div class="section-card"><div class="metric-label">Prediction engine <span class="badge">READY</span></div><div class="metric-value" style="font-size:1.55rem">CatBoost</div><div class="metric-note">Regression model for used-car valuation</div><div style="height:14px"></div><div class="metric-label">Dataset coverage</div><div style="font-size:1.05rem;font-weight:650;color:#eee">{len(brand_names)} brands</div><div class="metric-note">Model years {info["year_min"]}–{info["year_max"]} · GBP currency</div><div style="height:13px;border-top:1px solid #303030;margin-top:14px"></div><div class="metric-note">Estimates are based on historical UK listings.</div></div>''')
+
+st.markdown('<div style="height:18px"></div>', unsafe_allow_html=True)
+# Working prediction controls and live result
+st.markdown('<div style="font-size:1.1rem;font-weight:700;margin:0 0 12px">Used Car Price Estimator <span style="color:#999;font-size:.75rem;font-weight:400">/ Enter vehicle details to generate an estimate</span></div>', unsafe_allow_html=True)
+left, right = st.columns([1.25, 1], gap="medium")
 with left:
     with st.container(border=True, key="panel_car"):
-        html('<div class="panel-title">Your car</div>')
+        html('<div class="panel-title">🚘 &nbsp; Vehicle details</div>')
         c1, c2 = st.columns(2)
-        brand = c1.selectbox(
-            "Brand", brand_names, index=default_index(brand_names, "Ford")
-        )
+        brand = c1.selectbox("Brand", brand_names, index=default_index(brand_names, "Ford"))
         models = brands[brand]
-        # The key changes with the brand, so the model list always matches it.
-        model_name = c2.selectbox(
-            "Model", models, index=default_index(models, "Fiesta"), key=f"model_{brand}"
-        )
-        year = st.slider(
-            "Model year",
-            info["year_min"],
-            info["year_max"],
-            min(max(2018, info["year_min"]), info["year_max"]),
-        )
-
+        model_name = c2.selectbox("Model", models, index=default_index(models, "Fiesta"), key=f"model_{brand}")
+        year = st.slider("Model year", info["year_min"], info["year_max"], min(max(2018, info["year_min"]), info["year_max"]))
     with st.container(border=True, key="panel_use"):
-        html('<div class="panel-title">Mileage and fuel</div>')
+        html('<div class="panel-title">⚙ &nbsp; Mileage and fuel</div>')
         c1, c2, c3 = st.columns(3)
         mileage = c1.number_input("Mileage (miles)", min_value=0, value=35000, step=500)
-        transmission = c2.selectbox(
-            "Transmission", transmissions, index=default_index(transmissions, "Manual")
-        )
-        fuel_type = c3.selectbox(
-            "Fuel type", fuel_types, index=default_index(fuel_types, "Petrol")
-        )
-
+        transmission = c2.selectbox("Transmission", transmissions, index=default_index(transmissions, "Manual"))
+        fuel_type = c3.selectbox("Fuel type", fuel_types, index=default_index(fuel_types, "Petrol"))
     with st.container(border=True, key="panel_specs"):
-        html('<div class="panel-title">Engine and running costs</div>')
+        html('<div class="panel-title">▤ &nbsp; Engine and running costs</div>')
         c1, c2, c3 = st.columns(3)
-        engine_size = c1.number_input(
-            "Engine size (litres)", min_value=0.0, max_value=10.0, value=1.0, step=0.1
-        )
+        engine_size = c1.number_input("Engine size (litres)", min_value=0.0, max_value=10.0, value=1.0, step=0.1)
         tax = c2.number_input("Annual road tax (£)", min_value=0.0, value=150.0, step=10.0)
         mpg = c3.number_input("Fuel economy (UK mpg)", min_value=0.1, value=60.1, step=0.1)
 
-car = {
-    "brand": brand,
-    "model": model_name,
-    "transmission": transmission,
-    "fuel_type": fuel_type,
-    "year": int(year),
-    "mileage": float(mileage),
-    "engine_size": float(engine_size) if engine_size > 0 else None,
-    "tax": float(tax),
-    "mpg": float(mpg),
-}
+car = {"brand": brand, "model": model_name, "transmission": transmission, "fuel_type": fuel_type, "year": int(year), "mileage": float(mileage), "engine_size": float(engine_size) if engine_size > 0 else None, "tax": float(tax), "mpg": float(mpg)}
 frame = pd.DataFrame([car])[CAT_COLUMNS + NUM_COLUMNS]
 frame[NUM_COLUMNS] = frame[NUM_COLUMNS].astype(float)
 estimate = max(float(model.predict(frame)[0]), 0.0)
@@ -280,42 +268,11 @@ estimate = max(float(model.predict(frame)[0]), 0.0)
 with right:
     stats = info["price_stats"].get(brand)
     range_html = range_block(estimate, stats, brand) if stats else ""
-    html(
-        f"""
-        <div class="result">
-        <div class="result-label">Estimated listing price</div>
-        <div class="plate"><div class="plate-band">UK</div><div class="plate-price">£{estimate:,.0f}</div></div>
-        <div class="result-car">{int(year)} {escape(brand)} {escape(str(model_name))}, {int(mileage):,} miles</div>
-        {range_html}
-        <p class="result-note">On average the model is off by about £{EVAL["mae"]:,} on cars it has not seen.</p>
-        </div>
-        """
-    )
-    st.download_button(
-        "Download estimate",
-        data=json.dumps(
-            {"vehicle": car, "estimated_price_GBP": round(estimate, 2)}, indent=2
-        ),
-        file_name="car_price_estimate.json",
-        mime="application/json",
-        use_container_width=True,
-    )
-    st.caption(
-        "Historical UK estimate. Current market conditions and individual vehicle "
-        "condition may change its value."
-    )
+    html(f'''<div class="result"><div class="result-label">✦ &nbsp; Estimated listing price</div><div class="plate"><div class="plate-band">GBP</div><div class="plate-price">£{estimate:,.0f}</div></div><div class="result-car">{int(year)} {escape(brand)} {escape(str(model_name))} · {int(mileage):,} miles</div>{range_html}<p class="result-note">The model's average error is approximately £{EVAL["mae"]:,} on unseen listings.</p></div>''')
+    st.download_button("↓  Download estimate", data=json.dumps({"vehicle": car, "estimated_price_GBP": round(estimate, 2)}, indent=2), file_name="car_price_estimate.json", mime="application/json", use_container_width=True)
+    st.caption("Historical UK estimate. Current market conditions and individual vehicle condition may change its value.")
     with st.expander("About this model"):
-        st.write(
-            f"The evaluation model averaged £{EVAL['mae']:,} absolute error on "
-            f"{EVAL['holdout']:,} held-out listings."
-        )
-        st.write(
-            f"The sample covers {len(brand_names)} brands and model years "
-            f"{info['year_min']} to {info['year_max']}. All prices are in GBP."
-        )
+        st.write(f"The evaluation model averaged £{EVAL['mae']:,} absolute error on {EVAL['holdout']:,} held-out listings.")
+        st.write(f"The sample covers {len(brand_names)} brands and model years {info['year_min']} to {info['year_max']}. All prices are in GBP.")
 
-html(
-    """
-    <div class="footer">Mazen Bassem · 9021 &nbsp;|&nbsp; Adham Ahmed · 8640 &nbsp;|&nbsp; Hazem Hassan · 8619 &nbsp;|&nbsp; Eyad Ahmed · 9073</div>
-    """
-)
+html('<div class="footer">FoCar · Used Car Price Intelligence &nbsp; | &nbsp; CatBoost-powered valuation</div>')

@@ -57,7 +57,7 @@ python -m pip install -r requirements.txt
 streamlit run streamlit_app.py
 ~~~
 
-Open [http://localhost:8501](http://localhost:8501). The interface groups inputs into car, mileage/fuel, and engine/running-cost panels. It updates the estimated GBP listing price as inputs change, shows the estimate against the selected brand's historical price distribution, and can download the estimate and vehicle inputs as JSON. The brand range and median are descriptive dataset context, not a confidence interval.
+Open [http://localhost:8501](http://localhost:8501). Select the vehicle details and choose **Estimate price** to get a GBP listing-price estimate from the deployed CatBoost model. The interface mirrors the lightweight local app and can download the vehicle details and estimate as JSON.
 
 The deployment and notebook requirement files have different pandas constraints; use the matching dependency set for the app or notebooks rather than combining both files in one environment. Docker is the self-contained option for running the redesigned app.
 
@@ -250,7 +250,8 @@ The tests cover preprocessing, deterministic group splits, complete row coverage
 | Python 3.12 command unavailable | Install Python 3.12, then repeat setup. On Windows use py -3.12. |
 | Model file missing | Update the repository with git pull --ff-only and check models/final_catboost.cbm. |
 | Dataset or src import missing | Open the repository folder in VS Code and start Jupyter from the repository root. |
-| Port 8501 already in use | Try opening the existing app first. Stop the earlier server before starting a second one. |
+| `Address already in use` while `local_app/app.py` runs under Streamlit | `local_app/app.py` is a standalone HTTP server, not a Streamlit app. Start it with `python local_app/app.py`. To run the Streamlit interface, use `streamlit run streamlit_app.py` instead. Both use port 8501 by default; set `PORT` to a free port to run them together. |
+| Port 8501 already in use when starting the local app with Python | Open the existing app at http://127.0.0.1:8501, or start the local app on another port: `PORT=8502 python local_app/app.py` (PowerShell: `$env:PORT="8502"; python local_app/app.py`). |
 | macOS launcher closes unexpectedly | Run ./Open\ Car\ Price\ App.command from an open terminal and read the message or local_app/server.log. |
 | Notebook shows little terminal output | Read the current run's training.log, or run the notebook in VS Code to see cell output directly. |
 | Training was interrupted | Completed trial files and logs remain in that run folder. Run All begins a fresh run. |
