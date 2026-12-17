@@ -1,321 +1,159 @@
-import base64
-import json
-from html import escape
+"""Local-only car price interface. Uses the project's existing Python environment."""
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+import json
+import math
+import os
+import sys
 
 import pandas as pd
-import streamlit as st
 from catboost import CatBoostRegressor
 
+if "streamlit" in sys.modules:
+    raise RuntimeError(
+        "local_app/app.py is a standalone HTTP server. Run `python local_app/app.py`, "
+        "or run the Streamlit app with `streamlit run streamlit_app.py`."
+    )
 
-ROOT = Path(__file__).resolve().parent
-MODEL_PATH = ROOT / "models" / "final_catboost.cbm"
-DATA_PATH = ROOT / "data" / "processed" / "data1_cleaned.csv"
-
-CAT_COLUMNS = ["brand", "model", "transmission", "fuel_type"]
-NUM_COLUMNS = ["year", "mileage", "engine_size", "tax", "mpg"]
-
-# Shown in the interface. Update these if you retrain the model.
-EVAL = {"mae": 1060, "holdout": 19527}
-
-# Palette: British racing green, chrome, and UK number-plate yellow.
-HERO_BG = "#102A22"
-
-
-# ---------------------------------------------------------------- data + model
-@st.cache_resource
-def load_model():
-    model = CatBoostRegressor()
-    model.load_model(str(MODEL_PATH))
-    return model
-
-
-@st.cache_data
-def load_catalog():
-    data = pd.read_csv(DATA_PATH)
-    brands = {
-        brand: sorted(rows["model"].dropna().unique().tolist())
-        for brand, rows in data.groupby("brand")
-    }
-    info = {
-        "transmissions": sorted(data["transmission"].dropna().unique().tolist()),
-        "fuel_types": sorted(data["fuel_type"].dropna().unique().tolist()),
-        "year_min": int(data["year"].min()),
-        "year_max": int(data["year"].max()),
-        "price_stats": {},
-    }
-    # Per-brand price context, only if the cleaned file keeps the price column.
-    if "price" in data.columns:
-        stats = data.groupby("brand")["price"].agg(
-            low=lambda s: s.quantile(0.05),
-            median="median",
-            high=lambda s: s.quantile(0.95),
-        )
-        info["price_stats"] = stats.round(0).to_dict("index")
-    return brands, info
-
-
-# --------------------------------------------------------------------- helpers
-def default_index(options, preferred):
-    return options.index(preferred) if preferred in options else 0
-
-
-def flat(markup):
-    """Markdown treats indented or blank-line-separated HTML as code, so flatten it."""
-    return "\n".join(line.strip() for line in markup.splitlines() if line.strip())
-
-
-def html(markup):
-    st.markdown(flat(markup), unsafe_allow_html=True)
-
-
-def data_uri(svg):
-    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
-
-
-def car_svg():
-    """Side-on hatchback in chrome line art, headlight beam in plate yellow."""
-    import math
-
-    def wheel(cx):
-        spokes = "".join(
-            f'<line x1="{cx}" y1="160" '
-            f'x2="{cx + 15 * math.cos(math.radians(a)):.1f}" '
-            f'y2="{160 + 15 * math.sin(math.radians(a)):.1f}" '
-            f'stroke="#C9D3CE" stroke-width="3" stroke-linecap="round"/>'
-            for a in range(-90, 270, 72)
-        )
-        return (
-            f'<circle cx="{cx}" cy="160" r="42" fill="{HERO_BG}"/>'
-            f'<circle cx="{cx}" cy="160" r="32" fill="{HERO_BG}" stroke="#C9D3CE" stroke-width="5"/>'
-            f'<circle cx="{cx}" cy="160" r="17" stroke="#C9D3CE" stroke-width="2.5"/>'
-            f'{spokes}'
-            f'<circle cx="{cx}" cy="160" r="4" fill="#C9D3CE"/>'
-        )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 196" fill="none">
-<defs>
-<linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
-<stop offset="0" stop-color="#F5C518" stop-opacity=".38"/>
-<stop offset="1" stop-color="#F5C518" stop-opacity="0"/>
-</linearGradient>
-</defs>
-<polygon points="552,124 720,82 720,174" fill="url(#beam)"/>
-<path d="M96 158 L96 124 C96 114 102 108 112 106 L176 52 L330 48 C368 48 396 66 420 98 L506 112 C534 116 552 126 554 142 L554 158 Z" stroke="#C9D3CE" stroke-width="3.5" stroke-linejoin="round"/>
-<path d="M138 100 L182 62 L328 58 C358 58 380 74 398 100 Z" stroke="#C9D3CE" stroke-width="3" stroke-linejoin="round"/>
-<path d="M252 60 L252 156" stroke="#C9D3CE" stroke-width="2.5"/>
-<path d="M214 114 L234 114" stroke="#C9D3CE" stroke-width="3" stroke-linecap="round"/>
-<path d="M522 118 L546 126" stroke="#F5C518" stroke-width="5" stroke-linecap="round"/>
-{wheel(190)}
-{wheel(450)}
-</svg>"""
-
-
-def range_block(estimate, stats, brand):
-    low, median, high = stats["low"], stats["median"], stats["high"]
-    position = min(max((estimate - low) / max(high - low, 1), 0.0), 1.0) * 100
-    diff = estimate / median - 1 if median else 0.0
-    if abs(diff) < 0.01:
-        compare = f"In line with the median {escape(brand)} listing (£{median:,.0f})."
-    else:
-        direction = "above" if diff > 0 else "below"
-        compare = (
-            f"About {abs(diff):.0%} {direction} the median {escape(brand)} "
-            f"listing (£{median:,.0f})."
-        )
-    return f"""
-    <div class="range">
-    <div class="range-title">Where it sits among {escape(brand)} listings</div>
-    <div class="track"><div class="marker" style="left:{position:.1f}%"></div></div>
-    <div class="range-ends"><span>£{low:,.0f}</span><span>£{high:,.0f}</span></div>
-    <div class="range-note">{compare}</div>
-    </div>
-    """
-
-
-CSS = """
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_PATH = ROOT / "models/final_catboost.cbm"
+CAT = ["brand", "model", "transmission", "fuel_type"]
+NUM = ["year", "mileage", "engine_size", "tax", "mpg"]
+data = pd.read_csv(ROOT / "data/processed/data1_cleaned.csv")
+model = CatBoostRegressor()
+model.load_model(str(MODEL_PATH))
+catalog = {
+    "brands": {brand: sorted(rows.model.unique().tolist()) for brand, rows in data.groupby("brand")},
+    "transmission": sorted(data.transmission.dropna().unique().tolist()),
+    "fuel_type": sorted(data.fuel_type.dropna().unique().tolist()),
+}
+PAGE = r"""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Used Car Price</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap');
-:root{
---bg:#0A1A15; --panel:#102A22; --field:#0C211B; --line:#24483B;
---text:#EAF1EC; --muted:#93AEA2; --chrome:#C9D3CE;
---plate:#F5C518; --plate-ink:#14130A;
-}
-.stApp{font-family:'Barlow',system-ui,sans-serif;}
-.stApp button, .stApp input, .stApp textarea{font-family:'Barlow',system-ui,sans-serif;}
-#MainMenu, footer{visibility:hidden;}
-[data-testid="stHeader"]{background:transparent;}
-.block-container{max-width:1160px;padding-top:2.2rem;padding-bottom:3rem;}
-
-.hero{position:relative;overflow:hidden;background:#102A22;border:1px solid var(--line);border-radius:6px;margin-bottom:1.4rem;}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:end;gap:1rem;padding:2.4rem 2.4rem 0;}
-.hero-copy{padding-bottom:2.2rem;}
-.hero-title{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:clamp(2.5rem,5.2vw,4.2rem);line-height:.95;color:var(--text);margin:0 0 .9rem;}
-.hero-copy p{color:var(--muted);font-size:1.05rem;line-height:1.5;max-width:27rem;margin:0;}
-.hero-car img{display:block;width:100%;animation:drive-in 1.1s cubic-bezier(.16,.8,.24,1) both;}
-.road{position:relative;height:18px;background:var(--bg);border-top:1px solid var(--line);}
-.road:after{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:repeating-linear-gradient(90deg,var(--chrome) 0 28px,transparent 28px 64px);opacity:.45;}
-@keyframes drive-in{from{transform:translateX(-45%);opacity:0;}to{transform:none;opacity:1;}}
-@media (prefers-reduced-motion:reduce){.hero-car img{animation:none;}}
-@media (max-width:820px){.hero-grid{grid-template-columns:1fr;padding:1.6rem 1.4rem 0;}.hero-copy{padding-bottom:0;}}
-
-[class*="st-key-panel_"]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1.1rem 1.3rem .6rem;}
-.panel-title{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600;font-size:1.45rem;color:var(--chrome);margin:0 0 .5rem;}
-[data-testid="stWidgetLabel"] p{color:var(--muted)!important;font-size:.88rem!important;font-weight:500!important;}
-div[data-baseweb="select"]>div, div[data-baseweb="base-input"], div[data-baseweb="input"]{background:var(--field)!important;border-color:var(--line)!important;border-radius:4px!important;}
-
-.result{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1.4rem 1.5rem 1.2rem;margin-bottom:.8rem;}
-.result-label{color:var(--muted);font-size:.9rem;font-weight:500;margin-bottom:.6rem;}
-.plate{display:flex;align-items:stretch;background:var(--plate);color:var(--plate-ink);border:3px solid #0B0B07;border-radius:8px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.4);}
-.plate-band{display:flex;align-items:center;justify-content:center;background:#0B3A8F;color:#fff;font-weight:600;font-size:.95rem;padding:0 .8rem;}
-.plate-price{flex:1;text-align:center;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:clamp(2.8rem,5vw,4.4rem);line-height:1;padding:.55rem .8rem .5rem;font-variant-numeric:tabular-nums;letter-spacing:.01em;}
-.result-car{color:var(--text);font-size:1.05rem;font-weight:500;margin:.9rem 0 1rem;}
-.range-title{color:var(--muted);font-size:.88rem;font-weight:500;margin-bottom:.55rem;}
-.track{position:relative;height:10px;background:var(--field);border:1px solid var(--line);border-radius:2px;background-image:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 10%);}
-.marker{position:absolute;top:-7px;width:5px;height:22px;margin-left:-2px;background:var(--plate);border-radius:1px;box-shadow:0 0 0 2px var(--panel);}
-.range-ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:.45rem;font-variant-numeric:tabular-nums;}
-.range-note{color:var(--text);font-size:.95rem;margin-top:.7rem;}
-.result-note{color:var(--muted);font-size:.9rem;margin:1rem 0 0;padding-top:.9rem;border-top:1px solid var(--line);}
-.stDownloadButton button{background:transparent;border:1px solid var(--chrome);color:var(--text);border-radius:4px;}
-.stDownloadButton button:hover{border-color:var(--plate);color:var(--plate);}
-.footer{margin-top:2.2rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;}
+*{box-sizing:border-box}body{margin:0;background:#f0f3f1;color:#163936;font:16px system-ui,sans-serif}
+main{max-width:980px;margin:48px auto;padding:0 24px}header{margin-bottom:28px}h1{font-size:40px;letter-spacing:-1.5px;margin:8px 0}
+p{line-height:1.6;color:#526764}.label{font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:24px}.card{background:white;border:1px solid #dce5e0;border-radius:20px;padding:28px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{font-size:13px;font-weight:600;display:block}
+input,select{width:100%;margin-top:8px;padding:12px;border:1px solid #bccdc6;border-radius:8px;background:#fff;color:#163936;font:inherit}
+button{border:0;background:#165c4e;color:white;padding:15px;border-radius:10px;font:600 15px system-ui;cursor:pointer}
+button:disabled{opacity:.5}.wide{grid-column:1/-1}#amount{font-size:46px;font-weight:700;letter-spacing:-1.5px;margin:18px 0}
+#error{color:#a22525}small{color:#526764;line-height:1.5;display:block}a{color:#165c4e}
+details{margin-top:24px}summary{cursor:pointer;font-weight:600}footer{font-size:12px;color:#526764;margin-top:28px;line-height:1.7}
+@media(max-width:700px){.layout{grid-template-columns:1fr}h1{font-size:32px}main{margin-top:24px}.card{padding:20px}}
 </style>
-"""
+<main><header><div class="label">UK used-car prices</div><h1>What could your car be worth?</h1>
+<p>Enter the vehicle details for an estimate from your trained CatBoost model.</p></header>
+<div class="layout"><section class="card"><form id="form">
+<label>Brand<select name="brand" id="brand"></select></label>
+<label>Model<select name="model" id="model"></select></label>
+<label>Model year<input name="year" type="number" min="1970" max="2020" value="2018" required></label>
+<label>Mileage (miles)<input name="mileage" type="number" min="0" value="35000" required></label>
+<label>Transmission<select name="transmission" id="transmission"></select></label>
+<label>Fuel type<select name="fuel_type" id="fuel_type"></select></label>
+<label>Engine size (litres)<input name="engine_size" type="number" min="0.1" max="10" step="0.1" value="1.0" placeholder="Leave blank if unknown"></label>
+<label>Annual road tax (£)<input name="tax" type="number" min="0" value="150" step="any" required></label>
+<label class="wide">Fuel economy (UK mpg)<input name="mpg" type="number" min="0.1" value="60.1" step="any" required></label>
+<button class="wide" id="submit">Estimate price</button><div id="error" class="wide" role="alert"></div>
+</form></section><aside class="card" aria-live="polite"><div class="label">Estimated listing price</div>
+<div id="amount">—</div><p id="description">Your estimate will appear here.</p>
+<a id="download" hidden download="car_price_estimate.json">Download estimate</a>
+<hr style="border:0;border-top:1px solid #e0e8e3;margin:28px 0">
+<small>Historical UK estimate. Current market conditions and individual vehicle condition may change its value.</small>
+<details><summary>Model and evaluation</summary><p>The evaluation model averaged £1,060 absolute error on 19,527 held-out listings. The deployed model was then fitted on all 97,711 rows.</p>
+<small>The sample covers nine brands and model years through 2020. All prices are in GBP.</small></details></aside></div>
+<footer>Mazen Bassem · 9021 &nbsp; | &nbsp; Adham Ahmed · 8640 &nbsp; | &nbsp; Hazem Hassan · 8619 &nbsp; | &nbsp; Eyad Ahmed · 9073</footer></main>
+<script>
+let catalog, downloadURL;
+function options(id,items,selected){const element=document.getElementById(id);element.replaceChildren(...items.map(x=>new Option(x,x,false,x===selected)));}
+fetch('/catalog').then(r=>r.json()).then(data=>{
+catalog=data; options('brand',Object.keys(data.brands),'Ford');
+options('model',data.brands.Ford,'Fiesta');
+options('transmission',data.transmission,'Manual');options('fuel_type',data.fuel_type,'Petrol');
+}).catch(()=>document.getElementById('error').textContent='Could not load vehicle choices. Refresh the page.');
+document.getElementById('brand').onchange=e=>options('model',catalog.brands[e.target.value]);
+document.getElementById('form').onsubmit=async e=>{
+e.preventDefault();const button=document.getElementById('submit');button.disabled=true;
+document.getElementById('error').textContent='';document.getElementById('download').hidden=true;
+try{
+ const car=Object.fromEntries(new FormData(e.target));
+ for(const key of ['year','mileage','engine_size','tax','mpg'])car[key]=car[key]===''?null:Number(car[key]);
+ const response=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(car)});
+ const result=await response.json();if(!response.ok)throw Error(result.error);
+ document.getElementById('amount').textContent=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0}).format(result.estimated_price_GBP);
+ document.getElementById('description').textContent=car.year+' '+car.brand+' '+car.model+' · '+car.mileage.toLocaleString()+' miles';
+ if(downloadURL)URL.revokeObjectURL(downloadURL);
+ downloadURL=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+ const link=document.getElementById('download');link.href=downloadURL;link.hidden=false;
+}catch(error){document.getElementById('amount').textContent='—';document.getElementById('description').textContent='Please check your inputs.';document.getElementById('error').textContent=error.message;}
+finally{button.disabled=false;}
+};
+</script></html>"""
 
+def predict(car):
+    if car.get("brand") not in catalog["brands"] or car.get("model") not in catalog["brands"][car["brand"]]:
+        raise ValueError("Select a supported brand and model.")
+    for key in ["transmission", "fuel_type"]:
+        if car.get(key) not in catalog[key]:
+            raise ValueError(f"Select a supported {key}.")
+    for key in NUM:
+        value = car.get(key)
+        if key == "engine_size" and value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"Enter a valid number for {key}.")
+        if value < 0:
+            raise ValueError(f"{key} must be zero or more.")
+    if not 1970 <= car["year"] <= 2020 or int(car["year"]) != car["year"]:
+        raise ValueError("Enter a model year between 1970 and 2020.")
+    if car["mpg"] <= 0 or (car["engine_size"] is not None and not 0 < car["engine_size"] <= 10):
+        raise ValueError("Fuel economy and engine size must be positive.")
+    frame = pd.DataFrame([car])[CAT + NUM]
+    frame[NUM] = frame[NUM].astype(float)
+    value = float(model.predict(frame)[0])
+    return {"vehicle": car, "estimated_price_GBP": round(value, 2)}
 
-# ------------------------------------------------------------------------- page
-st.set_page_config(
-    page_title="Used car price estimator",
-    page_icon="🚗",
-    layout="wide",
-)
+class Handler(BaseHTTPRequestHandler):
+    def send(self, body, status=200, content_type="application/json"):
+        raw = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
-html(CSS)
-html(
-    f"""
-    <div class="hero">
-    <div class="hero-grid">
-    <div class="hero-copy">
-    <div class="hero-title">What could your car be worth?</div>
-    <p>Choose your car, add its details, and get a price based on nearly 100,000 UK listings.</p>
-    </div>
-    <div class="hero-car"><img alt="" src="{data_uri(car_svg())}"/></div>
-    </div>
-    <div class="road"></div>
-    </div>
-    """
-)
+    def do_GET(self):
+        if self.path == "/":
+            self.send(PAGE, content_type="text/html")
+        elif self.path == "/catalog":
+            self.send(json.dumps(catalog))
+        else:
+            self.send('{"error":"Page not found"}', 404)
 
-try:
-    model = load_model()
-    brands, info = load_catalog()
-except Exception as exc:  # missing file, bad path, version mismatch
-    st.error(
-        f"Could not load the model or data. Check that "
-        f"`{MODEL_PATH.relative_to(ROOT)}` and `{DATA_PATH.relative_to(ROOT)}` "
-        f"are committed to the repository. Details: {exc}"
-    )
-    st.stop()
+    def do_POST(self):
+        if self.path != "/predict":
+            self.send('{"error":"Page not found"}', 404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= 10000:
+                raise ValueError("Invalid request size.")
+            car = json.loads(self.rfile.read(length))
+            if not isinstance(car, dict):
+                raise ValueError("Enter vehicle details.")
+            result = predict(car)
+            self.send(json.dumps(result))
+        except (ValueError, KeyError, TypeError) as error:
+            self.send(json.dumps({"error": str(error)}), 400)
+        except Exception:
+            self.send('{"error":"Prediction failed. Check the server terminal."}', 500)
+            raise
 
-brand_names = sorted(brands)
-transmissions = info["transmissions"]
-fuel_types = info["fuel_types"]
-
-left, right = st.columns([1.4, 1], gap="large")
-
-with left:
-    with st.container(border=True, key="panel_car"):
-        html('<div class="panel-title">Your car</div>')
-        c1, c2 = st.columns(2)
-        brand = c1.selectbox(
-            "Brand", brand_names, index=default_index(brand_names, "Ford")
-        )
-        models = brands[brand]
-        # The key changes with the brand, so the model list always matches it.
-        model_name = c2.selectbox(
-            "Model", models, index=default_index(models, "Fiesta"), key=f"model_{brand}"
-        )
-        year = st.slider(
-            "Model year",
-            info["year_min"],
-            info["year_max"],
-            min(max(2018, info["year_min"]), info["year_max"]),
-        )
-
-    with st.container(border=True, key="panel_use"):
-        html('<div class="panel-title">Mileage and fuel</div>')
-        c1, c2, c3 = st.columns(3)
-        mileage = c1.number_input("Mileage (miles)", min_value=0, value=35000, step=500)
-        transmission = c2.selectbox(
-            "Transmission", transmissions, index=default_index(transmissions, "Manual")
-        )
-        fuel_type = c3.selectbox(
-            "Fuel type", fuel_types, index=default_index(fuel_types, "Petrol")
-        )
-
-    with st.container(border=True, key="panel_specs"):
-        html('<div class="panel-title">Engine and running costs</div>')
-        c1, c2, c3 = st.columns(3)
-        engine_size = c1.number_input(
-            "Engine size (litres)", min_value=0.0, max_value=10.0, value=1.0, step=0.1
-        )
-        tax = c2.number_input("Annual road tax (£)", min_value=0.0, value=150.0, step=10.0)
-        mpg = c3.number_input("Fuel economy (UK mpg)", min_value=0.1, value=60.1, step=0.1)
-
-car = {
-    "brand": brand,
-    "model": model_name,
-    "transmission": transmission,
-    "fuel_type": fuel_type,
-    "year": int(year),
-    "mileage": float(mileage),
-    "engine_size": float(engine_size) if engine_size > 0 else None,
-    "tax": float(tax),
-    "mpg": float(mpg),
-}
-frame = pd.DataFrame([car])[CAT_COLUMNS + NUM_COLUMNS]
-frame[NUM_COLUMNS] = frame[NUM_COLUMNS].astype(float)
-estimate = max(float(model.predict(frame)[0]), 0.0)
-
-with right:
-    stats = info["price_stats"].get(brand)
-    range_html = range_block(estimate, stats, brand) if stats else ""
-    html(
-        f"""
-        <div class="result">
-        <div class="result-label">Estimated listing price</div>
-        <div class="plate"><div class="plate-band">UK</div><div class="plate-price">£{estimate:,.0f}</div></div>
-        <div class="result-car">{int(year)} {escape(brand)} {escape(str(model_name))}, {int(mileage):,} miles</div>
-        {range_html}
-        <p class="result-note">On average the model is off by about £{EVAL["mae"]:,} on cars it has not seen.</p>
-        </div>
-        """
-    )
-    st.download_button(
-        "Download estimate",
-        data=json.dumps(
-            {"vehicle": car, "estimated_price_GBP": round(estimate, 2)}, indent=2
-        ),
-        file_name="car_price_estimate.json",
-        mime="application/json",
-        use_container_width=True,
-    )
-    st.caption(
-        "Historical UK estimate. Current market conditions and individual vehicle "
-        "condition may change its value."
-    )
-    with st.expander("About this model"):
-        st.write(
-            f"The evaluation model averaged £{EVAL['mae']:,} absolute error on "
-            f"{EVAL['holdout']:,} held-out listings."
-        )
-        st.write(
-            f"The sample covers {len(brand_names)} brands and model years "
-            f"{info['year_min']} to {info['year_max']}. All prices are in GBP."
-        )
-
-html(
-    """
-    <div class="footer">Mazen Bassem · 9021 &nbsp;|&nbsp; Adham Ahmed · 8640 &nbsp;|&nbsp; Hazem Hassan · 8619 &nbsp;|&nbsp; Eyad Ahmed · 9073</div>
-    """
-)
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8501"))
+    server = HTTPServer(("127.0.0.1", port), Handler)
+    print(f"Car Price App — http://127.0.0.1:{port} — press Ctrl+C to stop.", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server.server_close()
