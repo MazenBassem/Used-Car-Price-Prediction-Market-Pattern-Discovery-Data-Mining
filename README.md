@@ -57,7 +57,7 @@ python -m pip install -r requirements.txt
 streamlit run streamlit_app.py
 ~~~
 
-Open [http://localhost:8501](http://localhost:8501). The interface groups inputs into car, mileage/fuel, and engine/running-cost panels. It updates the estimated GBP listing price as inputs change, shows the estimate against the selected brand's historical price distribution, and can download the estimate and vehicle inputs as JSON. The brand range and median are descriptive dataset context, not a confidence interval.
+Open [http://localhost:8501](http://localhost:8501). Select the vehicle details and choose **Estimate price** to get a GBP listing-price estimate from the deployed CatBoost model. The interface mirrors the lightweight local app and can download the vehicle details and estimate as JSON.
 
 The deployment and notebook requirement files have different pandas constraints; use the matching dependency set for the app or notebooks rather than combining both files in one environment. Docker is the self-contained option for running the redesigned app.
 
